@@ -6,413 +6,645 @@
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-<meta name="apple-mobile-web-app-title" content="IV Patch"/>
+<meta name="apple-mobile-web-app-title" content="IV Ward"/>
 <meta name="theme-color" content="#0B7285"/>
 <link rel="manifest" href="manifest.json"/>
 <link rel="apple-touch-icon" href="icon-192.png"/>
-<title>IV Patch Monitor</title>
+<title>IV Ward Monitor</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
 
-  :root {
-    --bg:       #0A0F1E;
-    --surface:  #111827;
-    --card:     #1A2235;
-    --border:   #1F2D47;
-    --text:     #E8EDF5;
-    --muted:    #64748B;
-    --accent:   #38BDF8;
-    --green:    #22D3A5;
-    --yellow:   #FBBF24;
-    --red:      #F43F5E;
-    --font:     'DM Sans', sans-serif;
-    --mono:     'JetBrains Mono', monospace;
-  }
+/* ══════════════════════════════════════════
+   TOKENS
+══════════════════════════════════════════ */
+:root {
+  --bg:      #0A0F1E;
+  --surface: #111827;
+  --card:    #1A2235;
+  --border:  #1F2D47;
+  --text:    #E8EDF5;
+  --muted:   #64748B;
+  --accent:  #38BDF8;
+  --green:   #22D3A5;
+  --yellow:  #FBBF24;
+  --red:     #F43F5E;
+  --font:    'DM Sans', sans-serif;
+  --mono:    'JetBrains Mono', monospace;
+  --radius:  14px;
+  --sidebar: 280px;   /* tablet sidebar width */
+}
 
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html{height:100%;}
+body{
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+  height:100%;
+  overflow:hidden;
+}
 
-  html, body {
-    font-family: var(--font);
-    background: var(--bg);
-    color: var(--text);
-    height: 100%;
-    max-width: 430px;
-    margin: 0 auto;
-    overflow-x: hidden;
-    /* Safe area for iPhone notch / home bar */
-    padding-bottom: env(safe-area-inset-bottom);
-  }
+/* ══════════════════════════════════════════
+   PHONE LAYOUT  (default, max-width 767px)
+   - topbar + tabbar + scrollable view
+══════════════════════════════════════════ */
+.phone-topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 16px;
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  height:56px;
+}
+.phone-tabbar{
+  display:flex;
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  position:fixed;top:56px;left:0;right:0;z-index:100;
+  height:42px;
+  overflow-x:auto;scrollbar-width:none;
+}
+.phone-tabbar::-webkit-scrollbar{display:none;}
+.phone-content{
+  position:fixed;
+  top:98px;left:0;right:0;
+  bottom:calc(56px + env(safe-area-inset-bottom));
+  overflow-y:auto;
+}
+.phone-content::-webkit-scrollbar{width:3px;}
+.phone-content::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+.phone-bottombar{
+  display:flex;gap:8px;padding:10px 12px;
+  background:var(--surface);border-top:1px solid var(--border);
+  position:fixed;bottom:0;left:0;right:0;
+  height:calc(56px + env(safe-area-inset-bottom));
+  padding-bottom:calc(10px + env(safe-area-inset-bottom));
+  z-index:100;
+}
 
-  /* ── Install Banner ── */
-  #installBanner {
-    display: none;
-    align-items: center;
-    gap: 10px;
-    background: linear-gradient(90deg, #0B7285, #1A9BAD);
-    padding: 10px 16px;
-    font-size: 13px;
-    font-weight: 500;
-    position: sticky;
-    top: 0;
-    z-index: 200;
-  }
-  #installBanner.show { display: flex; }
-  #installBanner span { flex: 1; }
-  #installBanner button {
-    background: white; color: #0B7285;
-    border: none; border-radius: 8px;
-    padding: 6px 14px; font-weight: 700;
-    font-size: 12px; cursor: pointer;
-  }
-  #dismissInstall {
-    background: transparent !important;
-    color: rgba(255,255,255,0.7) !important;
-    padding: 6px 8px !important;
-    font-size: 18px !important;
-    font-weight: 400 !important;
-  }
+/* ══════════════════════════════════════════
+   TABLET LAYOUT  (≥768px)
+   - fixed sidebar left + main panel right
+══════════════════════════════════════════ */
+@media (min-width: 768px) {
+  .phone-topbar   { display:none; }
+  .phone-tabbar   { display:none; }
+  .phone-content  { display:none !important; }
+  .phone-bottombar{ display:none; }
+  .tablet-layout  { display:flex !important; }
+}
 
-  /* ── Top Bar ── */
-  .topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 20px;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    position: sticky;
-    top: 0;
-    z-index: 100;
-  }
-  .topbar-title { font-size: 15px; font-weight: 600; letter-spacing: 0.02em; }
-  .topbar-sub   { font-size: 11px; color: var(--muted); margin-top: 1px; }
-  .conn-badge {
-    display: flex; align-items: center; gap: 6px;
-    font-size: 11px; font-weight: 500;
-    padding: 5px 10px;
-    border-radius: 20px;
-    background: #0F2337;
-    border: 1px solid var(--border);
-    transition: all .3s;
-    cursor: pointer;
-    user-select: none;
-  }
-  .conn-badge.connected { background: #0D2B1F; border-color: var(--green); color: var(--green); }
-  .conn-badge.warning   { background: #2B1D0D; border-color: var(--yellow); color: var(--yellow); }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
-  .conn-badge.connected .dot { background: var(--green); animation: pulse 1.4s infinite; }
-  .conn-badge.warning   .dot { background: var(--yellow); }
+.tablet-layout{
+  display:none;
+  width:100%;height:100%;
+  flex-direction:row;
+}
 
-  @keyframes pulse {
-    0%,100%{ opacity:1; transform:scale(1); }
-    50%{ opacity:.5; transform:scale(1.3); }
-  }
+/* Sidebar */
+.tablet-sidebar{
+  width:var(--sidebar);
+  flex-shrink:0;
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  height:100%;
+}
+.ts-header{
+  padding:18px 16px 14px;
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.ts-title{font-size:16px;font-weight:700;letter-spacing:.01em;}
+.ts-sub{font-size:11px;color:var(--muted);margin-top:2px;}
+.ts-badge{
+  display:inline-block;
+  background:#0B7285;color:white;
+  font-size:11px;font-weight:700;font-family:var(--mono);
+  padding:2px 8px;border-radius:8px;margin-top:6px;
+}
 
-  /* ── Status Banner ── */
-  .status-banner {
-    margin: 16px 16px 0;
-    padding: 20px;
-    border-radius: 16px;
-    background: var(--card);
-    border: 1.5px solid var(--border);
-    transition: border-color .4s, background .4s;
-    position: relative;
-    overflow: hidden;
-  }
-  .status-banner::before {
-    content: '';
-    position: absolute; inset: 0;
-    opacity: 0.06; transition: background .4s;
-  }
-  .status-banner.normal  { border-color: var(--green); }
-  .status-banner.normal::before  { background: var(--green); }
-  .status-banner.warning { border-color: var(--yellow); }
-  .status-banner.warning::before { background: var(--yellow); }
-  .status-banner.critical{ border-color: var(--red); animation: flash-border 1.2s infinite; }
-  .status-banner.critical::before { background: var(--red); }
+.ts-patch-list{
+  flex:1;overflow-y:auto;padding:8px;
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+}
+.ts-patch-list::-webkit-scrollbar{width:4px;}
+.ts-patch-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
 
-  @keyframes flash-border {
-    0%,100%{ border-color: var(--red); }
-    50%{ border-color: #7C2030; }
-  }
+.ts-patch-item{
+  display:flex;align-items:center;gap:10px;
+  padding:12px;border-radius:12px;
+  cursor:pointer;margin-bottom:4px;
+  border:1.5px solid transparent;
+  transition:background .2s,border-color .2s;
+  position:relative;
+}
+.ts-patch-item:hover{background:var(--card);}
+.ts-patch-item.active{background:var(--card);border-color:var(--accent);}
+.ts-patch-item.s-normal  {border-left:3px solid var(--green);}
+.ts-patch-item.s-warning {border-left:3px solid var(--yellow);}
+.ts-patch-item.s-critical{border-left:3px solid var(--red);animation:sidebar-flash 1.2s infinite;}
 
-  .status-row { display: flex; align-items: center; justify-content: space-between; }
-  .status-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
-  .status-text  { font-size: 28px; font-weight: 700; line-height: 1; margin-top: 4px; }
-  .status-text.normal   { color: var(--green); }
-  .status-text.warning  { color: var(--yellow); }
-  .status-text.critical { color: var(--red); animation: flicker .8s infinite; }
+@keyframes sidebar-flash{0%,100%{border-left-color:var(--red);}50%{border-left-color:#7C2030;}}
 
-  @keyframes flicker { 0%,100%{ opacity:1; } 50%{ opacity:.7; } }
+.tsp-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;background:var(--muted);}
+.tsp-dot.normal  {background:var(--green);}
+.tsp-dot.warning {background:var(--yellow);animation:pulse 1.4s infinite;}
+.tsp-dot.critical{background:var(--red);animation:pulse .8s infinite;}
 
-  .score-ring {
-    width: 64px; height: 64px;
-    border-radius: 50%;
-    border: 4px solid var(--border);
-    display: flex; flex-direction: column;
-    align-items: center; justify-content: center;
-    transition: border-color .4s; flex-shrink: 0;
-  }
-  .score-ring.normal   { border-color: var(--green); }
-  .score-ring.warning  { border-color: var(--yellow); }
-  .score-ring.critical { border-color: var(--red); }
-  .score-num { font-size: 22px; font-weight: 700; font-family: var(--mono); }
-  .score-sub { font-size: 9px; color: var(--muted); margin-top: -2px; }
-  .status-desc { font-size: 12px; color: var(--muted); margin-top: 10px; line-height: 1.5; }
+.tsp-info{flex:1;min-width:0;}
+.tsp-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tsp-meta{font-size:10px;color:var(--muted);margin-top:1px;}
+.tsp-score{
+  font-size:13px;font-weight:700;font-family:var(--mono);
+  width:24px;height:24px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  border:1.5px solid var(--border);
+  flex-shrink:0;
+}
+.tsp-score.normal  {border-color:var(--green); color:var(--green);}
+.tsp-score.warning {border-color:var(--yellow);color:var(--yellow);}
+.tsp-score.critical{border-color:var(--red);   color:var(--red);}
 
-  /* ── Sensor Cards ── */
-  .cards-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    padding: 12px 16px;
-  }
-  .sensor-card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 16px;
-    position: relative;
-    overflow: hidden;
-    transition: border-color .3s;
-  }
-  .sensor-card.wide { grid-column: span 2; }
-  .sensor-card.warn-1 { border-color: var(--yellow); }
-  .sensor-card.warn-2 { border-color: var(--red); }
-  .sc-icon   { font-size: 22px; margin-bottom: 8px; }
-  .sc-label  { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
-  .sc-value  { font-size: 26px; font-weight: 700; font-family: var(--mono); margin-top: 2px; line-height: 1; }
-  .sc-unit   { font-size: 12px; color: var(--muted); margin-top: 2px; }
-  .sc-bar    { height: 4px; background: var(--border); border-radius: 2px; margin-top: 12px; overflow: hidden; }
-  .sc-fill   { height: 100%; border-radius: 2px; transition: width .5s ease, background .3s; }
-  .sc-score-pip {
-    position: absolute; top: 12px; right: 12px;
-    width: 8px; height: 8px; border-radius: 50%;
-    background: var(--muted);
-  }
-  .sc-score-pip.s1 { background: var(--yellow); }
-  .sc-score-pip.s2 { background: var(--red); animation: pulse 1s infinite; }
+.ts-overview-btn{
+  display:flex;align-items:center;gap:8px;
+  padding:12px;border-radius:12px;
+  cursor:pointer;margin-bottom:4px;
+  border:1.5px solid transparent;
+  transition:background .2s,border-color .2s;
+  font-size:13px;font-weight:600;color:var(--text);
+}
+.ts-overview-btn:hover{background:var(--card);}
+.ts-overview-btn.active{background:var(--card);border-color:var(--accent);}
 
-  /* ── Chart ── */
-  .chart-wrap {
-    margin: 0 16px 16px;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 16px;
-  }
-  .chart-title { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
-  canvas#trendChart { width: 100% !important; height: 100px !important; }
+.ts-add-btn{
+  margin:10px;flex-shrink:0;
+  background:var(--accent);color:#0A0F1E;
+  border:none;border-radius:12px;
+  padding:13px;font-family:var(--font);font-size:13px;font-weight:700;
+  cursor:pointer;transition:opacity .2s;
+  width:calc(100% - 20px);
+}
+.ts-add-btn:hover{opacity:.9;}
 
-  /* ── Alert Log ── */
-  .section-title {
-    font-size: 11px; color: var(--muted);
-    text-transform: uppercase; letter-spacing: .08em;
-    padding: 4px 16px 8px;
-  }
-  .alert-log {
-    margin: 0 16px 16px;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    overflow: hidden;
-    max-height: 220px;
-    overflow-y: auto;
-  }
-  .alert-log::-webkit-scrollbar { width: 4px; }
-  .alert-log::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
-  .alert-item {
-    display: flex; align-items: flex-start; gap: 10px;
-    padding: 12px 14px;
-    border-bottom: 1px solid var(--border);
-    font-size: 12px;
-    animation: slideIn .3s ease;
-  }
-  .alert-item:last-child { border-bottom: none; }
-  @keyframes slideIn {
-    from { opacity:0; transform:translateY(-6px); }
-    to   { opacity:1; transform:translateY(0); }
-  }
-  .alert-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 3px; flex-shrink: 0; }
-  .alert-dot.normal   { background: var(--green); }
-  .alert-dot.warning  { background: var(--yellow); }
-  .alert-dot.critical { background: var(--red); }
-  .alert-msg  { flex: 1; color: var(--text); line-height: 1.4; }
-  .alert-time { font-family: var(--mono); font-size: 10px; color: var(--muted); white-space: nowrap; }
+/* Main panel */
+.tablet-main{
+  flex:1;overflow:hidden;
+  display:flex;flex-direction:column;
+}
+.tablet-main-inner{
+  flex:1;overflow-y:auto;
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+}
+.tablet-main-inner::-webkit-scrollbar{width:5px;}
+.tablet-main-inner::-webkit-scrollbar-thumb{background:var(--border);border-radius:5px;}
 
-  /* ── Connect Modal ── */
-  .modal-overlay {
-    display: none; position: fixed; inset: 0;
-    background: rgba(0,0,0,.7); backdrop-filter: blur(4px);
-    z-index: 200; align-items: flex-end; justify-content: center;
-  }
-  .modal-overlay.open { display: flex; }
-  .modal {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 20px 20px 0 0;
-    padding: 24px 20px calc(36px + env(safe-area-inset-bottom));
-    width: 100%; max-width: 430px;
-    animation: slideUp .35s ease;
-  }
-  @keyframes slideUp {
-    from { transform: translateY(100%); } to { transform: translateY(0); }
-  }
-  .modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 20px; }
-  .modal-title  { font-size: 18px; font-weight: 700; margin-bottom: 16px; }
-  .input-group  { margin-bottom: 14px; }
-  .input-group label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .06em; }
-  .input-group input, .input-group select {
-    width: 100%; background: var(--card); border: 1px solid var(--border);
-    border-radius: 10px; padding: 12px 14px; color: var(--text);
-    font-family: var(--mono); font-size: 13px; outline: none;
-    transition: border-color .2s; appearance: none;
-  }
-  .input-group input:focus, .input-group select:focus { border-color: var(--accent); }
-  .btn-row { display: flex; gap: 10px; margin-top: 18px; }
-  .btn {
-    flex: 1; padding: 14px; border-radius: 12px; border: none;
-    font-family: var(--font); font-size: 14px; font-weight: 600;
-    cursor: pointer; transition: opacity .2s, transform .1s;
-  }
-  .btn:active { transform: scale(.97); }
-  .btn-primary   { background: var(--accent); color: #0A0F1E; }
-  .btn-secondary { background: var(--card); border: 1px solid var(--border); color: var(--text); }
-  .btn-danger    { background: #2B1020; border: 1px solid var(--red); color: var(--red); }
+/* Tablet topbar */
+.tablet-topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 24px;
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.tt-left{font-size:15px;font-weight:700;}
+.tt-right{display:flex;gap:8px;}
+.tt-btn{
+  padding:8px 16px;border-radius:10px;border:none;
+  font-family:var(--font);font-size:12px;font-weight:600;
+  cursor:pointer;transition:opacity .2s,transform .1s;
+}
+.tt-btn:active{transform:scale(.97);}
+.tt-btn-secondary{background:var(--card);border:1px solid var(--border);color:var(--text);}
+.tt-btn-danger   {background:#2B1020;border:1px solid var(--red);color:var(--red);}
 
-  /* ── Footer ── */
-  .footer {
-    padding: 16px;
-    display: flex; gap: 10px;
-    background: var(--surface);
-    border-top: 1px solid var(--border);
-    position: sticky;
-    bottom: 0;
-  }
-  .footer .btn { flex: 1; font-size: 13px; padding: 13px; }
+/* ══════════════════════════════════════════
+   SHARED COMPONENTS
+══════════════════════════════════════════ */
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(1.3);}}
+@keyframes flicker{0%,100%{opacity:1;}50%{opacity:.6;}}
+@keyframes flash-border{0%,100%{border-color:var(--red);}50%{border-color:#7C2030;}}
+@keyframes slideIn{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:translateY(0);}}
 
-  .ble-note {
-    font-size: 11px; color: var(--muted);
-    background: #0F1F30;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 10px 12px;
-    margin-top: 10px;
-    line-height: 1.5;
-  }
-  .ble-note strong { color: var(--accent); }
+/* Tab (phone) */
+.tab{
+  flex-shrink:0;
+  padding:0 16px;height:42px;
+  display:flex;align-items:center;gap:6px;
+  font-size:12px;font-weight:500;color:var(--muted);
+  cursor:pointer;border-bottom:2px solid transparent;
+  transition:color .2s,border-color .2s;white-space:nowrap;
+  user-select:none;
+}
+.tab.active{color:var(--text);border-bottom-color:var(--accent);}
+.tab-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);}
+.tab-dot.normal  {background:var(--green);}
+.tab-dot.warning {background:var(--yellow);animation:pulse 1.4s infinite;}
+.tab-dot.critical{background:var(--red);animation:pulse .8s infinite;}
+
+/* Views (phone) */
+.view{display:none;}
+.view.active{display:block;}
+
+/* Status banner */
+.status-banner{
+  margin:12px;padding:18px;border-radius:var(--radius);
+  background:var(--card);border:1.5px solid var(--border);
+  transition:border-color .4s;position:relative;overflow:hidden;
+}
+.status-banner::before{content:'';position:absolute;inset:0;opacity:.06;transition:background .4s;}
+.status-banner.normal  {border-color:var(--green);}
+.status-banner.normal::before  {background:var(--green);}
+.status-banner.warning {border-color:var(--yellow);}
+.status-banner.warning::before {background:var(--yellow);}
+.status-banner.critical{border-color:var(--red);animation:flash-border 1.2s infinite;}
+.status-banner.critical::before{background:var(--red);}
+
+.sb-row{display:flex;align-items:center;justify-content:space-between;}
+.sb-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
+.sb-status{font-size:24px;font-weight:700;line-height:1;margin-top:4px;}
+.sb-status.normal  {color:var(--green);}
+.sb-status.warning {color:var(--yellow);}
+.sb-status.critical{color:var(--red);animation:flicker .8s infinite;}
+.score-ring{
+  width:56px;height:56px;border-radius:50%;
+  border:3px solid var(--border);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transition:border-color .4s;flex-shrink:0;
+}
+.score-ring.normal  {border-color:var(--green);}
+.score-ring.warning {border-color:var(--yellow);}
+.score-ring.critical{border-color:var(--red);}
+.score-num{font-size:19px;font-weight:700;font-family:var(--mono);}
+.score-sub{font-size:8px;color:var(--muted);margin-top:-2px;}
+.sb-desc{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5;}
+.sb-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+.sb-chip{font-size:10px;padding:3px 8px;border-radius:7px;font-weight:600;font-family:var(--mono);}
+.sb-chip.wifi{background:#0F2337;color:var(--accent);border:1px solid #1A3A5C;}
+.sb-chip.ble {background:#1A1040;color:#A78BFA;border:1px solid #2D1A70;}
+.sb-chip.demo{background:#0D2B1F;color:var(--green);border:1px solid #1A4A30;}
+.sb-chip.info{background:var(--card);color:var(--muted);border:1px solid var(--border);}
+
+/* Sensor cards */
+.cards-grid{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:10px;padding:0 12px;
+}
+/* On tablet give more space */
+@media(min-width:768px){
+  .cards-grid{grid-template-columns:1fr 1fr 1fr;padding:0 20px;}
+  .sensor-card.wide{grid-column:span 1;}
+  .status-banner{margin:16px 20px;}
+  .chart-wrap{margin:10px 20px;}
+  .alert-log-wrap{margin:0 20px 16px;}
+  .patch-actions{margin:0 20px 16px;}
+  .overview-grid{padding:16px 20px;}
+}
+
+.sensor-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:14px;
+  position:relative;overflow:hidden;transition:border-color .3s;
+}
+.sensor-card.wide{grid-column:span 2;}
+.sensor-card.warn-1{border-color:var(--yellow);}
+.sensor-card.warn-2{border-color:var(--red);}
+.sc-icon{font-size:20px;margin-bottom:6px;}
+.sc-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;}
+.sc-value{font-size:22px;font-weight:700;font-family:var(--mono);margin-top:2px;line-height:1;}
+.sc-unit{font-size:10px;color:var(--muted);margin-top:2px;}
+.sc-bar{height:3px;background:var(--border);border-radius:2px;margin-top:10px;overflow:hidden;}
+.sc-fill{height:100%;border-radius:2px;transition:width .5s ease,background .3s;}
+.sc-pip{position:absolute;top:10px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--muted);}
+.sc-pip.s1{background:var(--yellow);}
+.sc-pip.s2{background:var(--red);animation:pulse 1s infinite;}
+
+/* Chart */
+.chart-wrap{
+  margin:10px 12px;background:var(--card);
+  border:1px solid var(--border);border-radius:var(--radius);padding:14px;
+}
+.chart-title{font-size:11px;color:var(--muted);margin-bottom:10px;}
+
+/* Alert log */
+.alert-log-wrap{margin:0 12px 12px;}
+.section-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;padding:4px 0 8px;}
+.alert-log{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);overflow:hidden;max-height:180px;overflow-y:auto;
+}
+.alert-log::-webkit-scrollbar{width:3px;}
+.alert-log::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+.alert-item{
+  display:flex;align-items:flex-start;gap:8px;
+  padding:10px 12px;border-bottom:1px solid var(--border);
+  font-size:11px;animation:slideIn .3s ease;
+}
+.alert-item:last-child{border-bottom:none;}
+.alert-dot{width:7px;height:7px;border-radius:50%;margin-top:2px;flex-shrink:0;}
+.alert-dot.normal  {background:var(--green);}
+.alert-dot.warning {background:var(--yellow);}
+.alert-dot.critical{background:var(--red);}
+.alert-msg{flex:1;color:var(--text);line-height:1.4;}
+.alert-time{font-family:var(--mono);font-size:9px;color:var(--muted);white-space:nowrap;}
+
+/* Patch actions */
+.patch-actions{display:flex;gap:8px;margin:0 12px 12px;flex-wrap:wrap;}
+.pa-btn{
+  flex:1;min-width:80px;padding:10px;border-radius:10px;border:none;
+  font-family:var(--font);font-size:12px;font-weight:600;
+  cursor:pointer;transition:opacity .2s,transform .1s;
+}
+.pa-btn:active{transform:scale(.97);}
+.pa-btn-secondary{background:var(--card);border:1px solid var(--border);color:var(--text);}
+.pa-btn-danger   {background:#2B1020;border:1px solid var(--red);color:var(--red);}
+
+/* Overview grid */
+.overview-grid{padding:12px;}
+.og-header{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 12px;}
+.og-title{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
+.og-sub{font-size:11px;color:var(--muted);}
+
+.patch-grid{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:10px;
+}
+@media(min-width:768px){
+  .patch-grid{grid-template-columns:repeat(3,1fr);}
+}
+
+.patch-card{
+  background:var(--card);border:1.5px solid var(--border);
+  border-radius:var(--radius);padding:14px;
+  cursor:pointer;transition:border-color .3s,transform .15s;
+  position:relative;overflow:hidden;
+}
+.patch-card:active{transform:scale(.98);}
+.patch-card.normal  {border-color:var(--green);}
+.patch-card.warning {border-color:var(--yellow);}
+.patch-card.critical{border-color:var(--red);animation:flash-border 1.2s infinite;}
+.patch-card.disconnected{border-color:var(--border);opacity:.55;}
+
+.pc-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px;}
+.pc-id{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;}
+.pc-name{font-size:13px;font-weight:700;color:var(--text);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px;}
+.pc-conn{font-size:9px;padding:2px 6px;border-radius:6px;font-weight:600;font-family:var(--mono);}
+.pc-conn.wifi{background:#0F2337;color:var(--accent);border:1px solid var(--accent);}
+.pc-conn.ble {background:#1A1040;color:#A78BFA;border:1px solid #A78BFA);}
+.pc-conn.demo{background:#0D2B1F;color:var(--green);border:1px solid var(--green);}
+.pc-conn.off {background:var(--border);color:var(--muted);border:1px solid var(--border);}
+
+.pc-status{font-size:14px;font-weight:700;margin-bottom:8px;}
+.pc-status.normal      {color:var(--green);}
+.pc-status.warning     {color:var(--yellow);}
+.pc-status.critical    {color:var(--red);animation:flicker .8s infinite;}
+.pc-status.disconnected{color:var(--muted);}
+
+.pc-metrics{display:flex;flex-direction:column;gap:3px;}
+.pc-metric{display:flex;align-items:center;justify-content:space-between;}
+.pc-metric-label{font-size:9px;color:var(--muted);}
+.pc-metric-val{font-size:10px;font-weight:600;font-family:var(--mono);color:var(--text);}
+
+.pc-score{
+  position:absolute;bottom:10px;right:10px;
+  width:28px;height:28px;border-radius:50%;
+  border:2px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;font-family:var(--mono);
+}
+.pc-score.normal  {border-color:var(--green); color:var(--green);}
+.pc-score.warning {border-color:var(--yellow);color:var(--yellow);}
+.pc-score.critical{border-color:var(--red);   color:var(--red);}
+
+.empty-grid{
+  grid-column:span 2;padding:40px 20px;text-align:center;
+}
+.empty-icon{font-size:40px;margin-bottom:12px;}
+.empty-title{font-size:15px;font-weight:600;margin-bottom:6px;}
+.empty-sub{font-size:12px;color:var(--muted);line-height:1.5;}
+
+/* Add patch button (phone) */
+.btn-add-patch{
+  background:var(--accent);color:#0A0F1E;
+  border:none;border-radius:10px;padding:8px 14px;
+  font-family:var(--font);font-size:12px;font-weight:700;
+  cursor:pointer;transition:opacity .2s;
+}
+
+/* Bottom bar (phone) */
+.bb-btn{
+  flex:1;padding:10px;border-radius:10px;border:none;
+  font-family:var(--font);font-size:12px;font-weight:600;
+  cursor:pointer;background:var(--card);border:1px solid var(--border);color:var(--text);
+}
+
+/* Modal */
+.modal-overlay{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,.75);backdrop-filter:blur(5px);
+  z-index:500;align-items:flex-end;justify-content:center;
+}
+.modal-overlay.open{display:flex;}
+.modal{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:20px 20px 0 0;
+  padding:24px 20px calc(32px + env(safe-area-inset-bottom));
+  width:100%;max-width:500px;
+  animation:slideUp .3s ease;
+}
+@keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+@media(min-width:768px){
+  .modal-overlay{align-items:center;}
+  .modal{border-radius:20px;max-width:480px;padding:28px 28px 28px;}
+}
+.modal-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 20px;}
+@media(min-width:768px){.modal-handle{display:none;}}
+.modal-title{font-size:17px;font-weight:700;margin-bottom:4px;}
+.modal-sub  {font-size:12px;color:var(--muted);margin-bottom:16px;}
+.input-group{margin-bottom:13px;}
+.input-group label{display:block;font-size:10px;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.06em;}
+.input-group input,.input-group select{
+  width:100%;background:var(--card);border:1px solid var(--border);
+  border-radius:10px;padding:11px 13px;color:var(--text);
+  font-family:var(--mono);font-size:13px;outline:none;
+  transition:border-color .2s;appearance:none;
+}
+.input-group input:focus,.input-group select:focus{border-color:var(--accent);}
+.modal-note{
+  font-size:11px;color:var(--muted);background:#0F1F30;
+  border:1px solid var(--border);border-radius:8px;
+  padding:10px 12px;margin-top:8px;line-height:1.5;
+}
+.modal-note strong{color:var(--accent);}
+.btn-row{display:flex;gap:10px;margin-top:16px;}
+.btn{
+  flex:1;padding:13px;border-radius:11px;border:none;
+  font-family:var(--font);font-size:13px;font-weight:600;
+  cursor:pointer;transition:opacity .2s,transform .1s;
+}
+.btn:active{transform:scale(.97);}
+.btn-primary  {background:var(--accent);color:#0A0F1E;}
+.btn-secondary{background:var(--card);border:1px solid var(--border);color:var(--text);}
+
+/* Install banners */
+#installBanner{
+  display:none;align-items:center;gap:10px;
+  background:linear-gradient(90deg,#0B7285,#1A9BAD);
+  padding:9px 16px;font-size:12px;font-weight:500;
+  position:fixed;top:0;left:0;right:0;z-index:999;
+}
+#installBanner.show{display:flex;}
+#installBanner span{flex:1;}
+#installBanner button{
+  background:white;color:#0B7285;border:none;
+  border-radius:7px;padding:5px 12px;font-weight:700;font-size:11px;cursor:pointer;
+}
+#dismissInstall{background:transparent!important;color:rgba(255,255,255,.7)!important;font-size:16px!important;}
+#iosBanner{
+  display:none;background:#0B7285;
+  padding:9px 16px;font-size:12px;color:white;text-align:center;
+  position:fixed;top:0;left:0;right:0;z-index:999;
+}
+
+/* Topbar title */
+.topbar-title{font-size:14px;font-weight:700;}
+.topbar-sub  {font-size:10px;color:var(--muted);margin-top:1px;}
+.patch-count-badge{
+  background:#0B7285;color:white;
+  font-size:11px;font-weight:700;font-family:var(--mono);
+  padding:2px 8px;border-radius:8px;
+}
 </style>
 </head>
 <body>
 
-<!-- Install Banner (Android) -->
+<!-- ── Install Banners ── -->
 <div id="installBanner">
-  <span>📲 Install IV Patch as an app</span>
+  <span>📲 Install IV Ward Monitor as an app</span>
   <button id="installBtn">Install</button>
   <button id="dismissInstall">✕</button>
 </div>
-
-<!-- iOS Install Hint -->
-<div id="iosBanner" style="display:none;background:#0B7285;padding:10px 16px;font-size:12px;color:white;text-align:center;line-height:1.6;">
-  To install: tap <strong>Share ↑</strong> then <strong>"Add to Home Screen"</strong>
+<div id="iosBanner">
+  To install on iPhone: tap <strong>Share ↑</strong> then <strong>"Add to Home Screen"</strong>
   <button onclick="document.getElementById('iosBanner').style.display='none'"
-    style="float:right;background:none;border:none;color:white;font-size:18px;line-height:1;cursor:pointer;">✕</button>
+    style="float:right;background:none;border:none;color:white;font-size:16px;cursor:pointer;">✕</button>
 </div>
 
-<!-- Top Bar -->
-<div class="topbar">
+<!-- ══════════════════════════════════════════
+     PHONE LAYOUT
+══════════════════════════════════════════ -->
+<div class="phone-topbar">
   <div>
-    <div class="topbar-title">IV Patch Monitor</div>
-    <div class="topbar-sub">Infiltration Detection</div>
+    <div class="topbar-title">IV Ward Monitor</div>
+    <div class="topbar-sub">Multi-Patch Detection</div>
   </div>
-  <div class="conn-badge" id="connBadge" onclick="openModal()">
-    <div class="dot"></div>
-    <span id="connLabel">Disconnected</span>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <span class="patch-count-badge" id="phoneCountBadge">0</span>
+    <button class="btn-add-patch" onclick="openAddModal()">+ Add</button>
   </div>
 </div>
 
-<!-- Status Banner -->
-<div class="status-banner normal" id="statusBanner">
-  <div class="status-row">
-    <div>
-      <div class="status-label">Status</div>
-      <div class="status-text normal" id="statusText">NORMAL</div>
+<div class="phone-tabbar" id="phoneTabbar">
+  <div class="tab active" data-view="overview" onclick="phoneTab('overview',this)">📋 Overview</div>
+</div>
+
+<div class="phone-content">
+  <!-- Overview view -->
+  <div class="view active" id="phone-view-overview">
+    <div class="overview-grid">
+      <div class="og-header">
+        <span class="og-title">All Patches</span>
+        <span class="og-sub" id="phoneOverviewSub">No patches</span>
+      </div>
+      <div class="patch-grid" id="phonePatchGrid">
+        <div class="empty-grid">
+          <div class="empty-icon">🩺</div>
+          <div class="empty-title">No patches connected</div>
+          <div class="empty-sub">Tap <strong style="color:var(--accent)">+ Add</strong> to connect your first IV Patch.</div>
+        </div>
+      </div>
     </div>
-    <div class="score-ring normal" id="scoreRing">
-      <div class="score-num" id="scoreNum">0</div>
-      <div class="score-sub">/ 6</div>
+  </div>
+  <!-- Patch views injected here -->
+</div>
+
+<div class="phone-bottombar" id="phoneBottombar">
+  <button class="bb-btn" onclick="phoneBBAction('export')">↓ Export</button>
+  <button class="bb-btn" onclick="phoneBBAction('clear')">✕ Clear</button>
+  <button class="bb-btn" style="background:#2B1020;border:1px solid var(--red);color:var(--red);" onclick="phoneBBAction('remove')">Remove</button>
+</div>
+
+<!-- ══════════════════════════════════════════
+     TABLET LAYOUT
+══════════════════════════════════════════ -->
+<div class="tablet-layout" id="tabletLayout">
+
+  <!-- Sidebar -->
+  <div class="tablet-sidebar">
+    <div class="ts-header">
+      <div class="ts-title">IV Ward Monitor</div>
+      <div class="ts-sub">Multi-Patch Infiltration Detection</div>
+      <div class="ts-badge" id="tabletCountBadge">0 patches</div>
+    </div>
+    <div class="ts-patch-list" id="tabletPatchList">
+      <div class="ts-overview-btn active" id="ts-overview-btn" onclick="tabletSelectView('overview')">
+        📋  Overview
+      </div>
+      <!-- Patch items injected here -->
+    </div>
+    <button class="ts-add-btn" onclick="openAddModal()">+ Add Patch</button>
+  </div>
+
+  <!-- Main panel -->
+  <div class="tablet-main">
+    <div class="tablet-topbar">
+      <div class="tt-left" id="tabletTopbarTitle">Overview — All Patches</div>
+      <div class="tt-right" id="tabletTopbarActions">
+        <!-- actions injected per view -->
+      </div>
+    </div>
+    <div class="tablet-main-inner" id="tabletMainInner">
+      <!-- Overview -->
+      <div id="tablet-view-overview">
+        <div class="overview-grid">
+          <div class="og-header">
+            <span class="og-title">All Patches</span>
+            <span class="og-sub" id="tabletOverviewSub">No patches</span>
+          </div>
+          <div class="patch-grid" id="tabletPatchGrid">
+            <div class="empty-grid">
+              <div class="empty-icon">🩺</div>
+              <div class="empty-title">No patches connected</div>
+              <div class="empty-sub">Tap <strong style="color:var(--accent)">+ Add Patch</strong> to connect a device.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Patch dashboards injected here -->
     </div>
   </div>
-  <div class="status-desc" id="statusDesc">All parameters within safe range. IV site appears normal.</div>
+
 </div>
 
-<!-- Sensor Cards -->
-<div class="cards-grid">
-  <div class="sensor-card" id="card-pressure">
-    <div class="sc-score-pip" id="pip-pressure"></div>
-    <div class="sc-icon">🫸</div>
-    <div class="sc-label">Pressure</div>
-    <div class="sc-value" id="val-pressure">—</div>
-    <div class="sc-unit">% index (FSR)</div>
-    <div class="sc-bar"><div class="sc-fill" id="bar-pressure" style="width:0%;background:var(--green)"></div></div>
-  </div>
-  <div class="sensor-card" id="card-temp">
-    <div class="sc-score-pip" id="pip-temp"></div>
-    <div class="sc-icon">🌡️</div>
-    <div class="sc-label">Temperature</div>
-    <div class="sc-value" id="val-temp">—</div>
-    <div class="sc-unit">°C (DS18B20)</div>
-    <div class="sc-bar"><div class="sc-fill" id="bar-temp" style="width:50%;background:var(--green)"></div></div>
-  </div>
-  <div class="sensor-card wide" id="card-cond">
-    <div class="sc-score-pip" id="pip-cond"></div>
-    <div class="sc-icon">⚡</div>
-    <div class="sc-label">Conductivity (Fluid Proxy)</div>
-    <div class="sc-value" id="val-cond">—</div>
-    <div class="sc-unit">ADC counts — electrode pair</div>
-    <div class="sc-bar"><div class="sc-fill" id="bar-cond" style="width:0%;background:var(--green)"></div></div>
-  </div>
-</div>
-
-<!-- Trend Chart -->
-<div class="section-title">Score Trend</div>
-<div class="chart-wrap">
-  <div class="chart-title">Infiltration score — last 30 readings</div>
-  <canvas id="trendChart"></canvas>
-</div>
-
-<!-- Alert Log -->
-<div class="section-title">Alert Log</div>
-<div class="alert-log" id="alertLog">
-  <div class="alert-item">
-    <div class="alert-dot normal"></div>
-    <div class="alert-msg">System ready. Tap Connect to link your ESP32.</div>
-    <div class="alert-time">now</div>
-  </div>
-</div>
-
-<!-- Footer -->
-<div class="footer">
-  <button class="btn btn-secondary" onclick="openModal()">⚙ Connect</button>
-  <button class="btn btn-secondary" onclick="exportLog()">↓ Export</button>
-  <button class="btn btn-danger"    onclick="clearAlerts()">✕ Clear</button>
-</div>
-
-<!-- Connection Modal -->
-<div class="modal-overlay" id="modalOverlay" onclick="handleOverlayClick(event)">
+<!-- ── Add Patch Modal ── -->
+<div class="modal-overlay" id="addModal" onclick="handleOverlay(event)">
   <div class="modal">
     <div class="modal-handle"></div>
-    <div class="modal-title">Connect to IV Patch</div>
+    <div class="modal-title">Add New Patch</div>
+    <div class="modal-sub">Connect a device via WiFi or Bluetooth, or run a demo.</div>
 
     <div class="input-group">
+      <label>Patient / Patch Label</label>
+      <input type="text" id="patchName" placeholder="e.g. Bed 3 — Ward A"/>
+    </div>
+    <div class="input-group">
       <label>Connection Type</label>
-      <select id="connType" onchange="updateConnUI()">
+      <select id="connType" onchange="updateModalUI()">
         <option value="wifi">WiFi WebSocket</option>
         <option value="ble">Bluetooth (BLE)</option>
-        <option value="demo">Demo (Simulated Data)</option>
+        <option value="demo">Demo (Simulated)</option>
       </select>
     </div>
-
     <div id="wifiFields">
       <div class="input-group">
         <label>ESP32 IP Address</label>
@@ -423,307 +655,633 @@
         <input type="number" id="portInput" value="81" inputmode="numeric"/>
       </div>
     </div>
-
     <div id="bleFields" style="display:none">
-      <div class="ble-note">
-        Ensure Bluetooth is <strong>ON</strong>. The ESP32 will appear as <strong>IV-Patch</strong>.<br>
-        BLE requires <strong>Chrome on Android</strong>. Not supported on iOS Safari.
-      </div>
+      <div class="modal-note">Bluetooth requires <strong>Chrome on Android</strong>. ESP32 must advertise as <strong>IV-Patch</strong> and not be paired elsewhere.</div>
     </div>
-
     <div id="demoFields" style="display:none">
-      <div class="ble-note">
-        Demo mode simulates a full infiltration cycle (Normal → Warning → Critical) without hardware. Ideal for testing and presentations.
-      </div>
+      <div class="modal-note">Simulates a full infiltration cycle. Good for demos and testing without hardware.</div>
     </div>
-
     <div class="btn-row">
-      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-primary"   onclick="doConnect()">Connect</button>
+      <button class="btn btn-secondary" onclick="closeAddModal()">Cancel</button>
+      <button class="btn btn-primary"   onclick="addPatch()">Connect</button>
     </div>
   </div>
 </div>
 
 <script>
-// ─── State ───────────────────────────────────
-let ws            = null;
-let bleDevice     = null;
-let demoTimer     = null;
-let connected     = false;
-let scoreHistory  = Array(30).fill(0);
-let alertLog      = [];
-let lastStatus    = 'normal';
-let deferredPrompt = null;
-let demoPhase     = 0;
-
+// ═══════════════════════════════════════════
+//  CONSTANTS
+// ═══════════════════════════════════════════
 const BLE_SVC  = '12345678-1234-1234-1234-123456789abc';
 const BLE_CHAR = '87654321-4321-4321-4321-cba987654321';
+const MAX_PATCHES = 10;
 
-// ─── PWA Install ─────────────────────────────
+// ═══════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════
+const patches = new Map();
+let   nextId  = 1;
+let   activePhoneView   = 'overview';
+let   activeTabletView  = 'overview';
+let   deferredPrompt    = null;
+
+const isTablet = () => window.innerWidth >= 768;
+
+function makePatch(id, name, connType) {
+  return {
+    id, name, connType,
+    status:'disconnected', connected:false,
+    pressure:0, temperature:0, conductivity:0,
+    baseline:null, deviation:0, score:0,
+    scoreHistory:Array(30).fill(0),
+    alerts:[], lastStatus:'disconnected',
+    ws:null, bleDevice:null, demoTimer:null, demoPhase:0,
+    phoneCanvas:null, phoneCtx:null,
+    tabletCanvas:null, tabletCtx:null,
+  };
+}
+
+// ═══════════════════════════════════════════
+//  PWA
+// ═══════════════════════════════════════════
 window.addEventListener('beforeinstallprompt', e => {
-  e.preventDefault();
-  deferredPrompt = e;
+  e.preventDefault(); deferredPrompt = e;
   document.getElementById('installBanner').classList.add('show');
 });
-document.getElementById('installBtn').addEventListener('click', async () => {
+document.getElementById('installBtn').onclick = async () => {
   if (!deferredPrompt) return;
   deferredPrompt.prompt();
-  const { outcome } = await deferredPrompt.userChoice;
+  await deferredPrompt.userChoice;
   deferredPrompt = null;
   document.getElementById('installBanner').classList.remove('show');
-});
-document.getElementById('dismissInstall').addEventListener('click', () => {
+};
+document.getElementById('dismissInstall').onclick = () =>
   document.getElementById('installBanner').classList.remove('show');
-});
 
-// iOS hint (no beforeinstallprompt on Safari)
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-if (isIOS && !isStandalone) {
-  document.getElementById('iosBanner').style.display = 'block';
-}
+const isStandalone = window.matchMedia('(display-mode:standalone)').matches || navigator.standalone;
+if (isIOS && !isStandalone) document.getElementById('iosBanner').style.display='block';
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});
 
-// ─── Service Worker ───────────────────────────
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
-}
-
-// ─── Canvas Chart ────────────────────────────
-const canvas = document.getElementById('trendChart');
-const ctx    = canvas.getContext('2d');
-
-function drawChart() {
-  const dpr = window.devicePixelRatio || 1;
-  const W = canvas.offsetWidth, H = 100;
-  canvas.width  = W * dpr; canvas.height = H * dpr;
+// ═══════════════════════════════════════════
+//  CHART
+// ═══════════════════════════════════════════
+function drawChart(canvas, ctx, scoreHistory) {
+  if (!canvas || !ctx) return;
+  const dpr = window.devicePixelRatio||1;
+  const W   = canvas.offsetWidth, H = canvas.offsetHeight||90;
+  canvas.width = W*dpr; canvas.height = H*dpr;
   ctx.scale(dpr, dpr);
-  ctx.clearRect(0, 0, W, H);
-  const pad = 8, max = 6;
-  const bw = (W - pad*2) / (scoreHistory.length - 1);
-
-  [2, 4].forEach(v => {
-    const y = pad + (1 - v/max) * (H - pad*2);
-    ctx.strokeStyle = '#1F2D47'; ctx.lineWidth = 1;
-    ctx.setLineDash([4, 4]);
-    ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
+  ctx.clearRect(0,0,W,H);
+  const pad=6, max=6, data=scoreHistory;
+  const bw=(W-pad*2)/(data.length-1);
+  [2,4].forEach(v=>{
+    const y=pad+(1-v/max)*(H-pad*2);
+    ctx.strokeStyle='#1F2D47'; ctx.lineWidth=1;
+    ctx.setLineDash([3,4]);
+    ctx.beginPath(); ctx.moveTo(pad,y); ctx.lineTo(W-pad,y); ctx.stroke();
     ctx.setLineDash([]);
   });
-
   ctx.beginPath();
-  scoreHistory.forEach((v, i) => {
-    const x = pad + i * bw, y = pad + (1 - v/max) * (H - pad*2);
-    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  data.forEach((v,i)=>{
+    const x=pad+i*bw,y=pad+(1-v/max)*(H-pad*2);
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
   });
-  const lx = pad + (scoreHistory.length-1)*bw;
-  ctx.lineTo(lx, H-pad); ctx.lineTo(pad, H-pad); ctx.closePath();
-  const grad = ctx.createLinearGradient(0,0,0,H);
-  grad.addColorStop(0,'rgba(56,189,248,.35)'); grad.addColorStop(1,'rgba(56,189,248,0)');
-  ctx.fillStyle = grad; ctx.fill();
-
+  const lx=pad+(data.length-1)*bw;
+  ctx.lineTo(lx,H-pad); ctx.lineTo(pad,H-pad); ctx.closePath();
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'rgba(56,189,248,.28)'); g.addColorStop(1,'rgba(56,189,248,0)');
+  ctx.fillStyle=g; ctx.fill();
   ctx.beginPath();
-  scoreHistory.forEach((v, i) => {
-    const x = pad + i*bw, y = pad + (1-v/max)*(H-pad*2);
-    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  data.forEach((v,i)=>{
+    const x=pad+i*bw,y=pad+(1-v/max)*(H-pad*2);
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
   });
   ctx.strokeStyle='#38BDF8'; ctx.lineWidth=2; ctx.lineJoin='round'; ctx.stroke();
-
-  const ly = pad+(1-scoreHistory[scoreHistory.length-1]/max)*(H-pad*2);
-  ctx.beginPath(); ctx.arc(lx,ly,4,0,Math.PI*2); ctx.fillStyle='#38BDF8'; ctx.fill();
+  const ly=pad+(1-data[data.length-1]/max)*(H-pad*2);
+  ctx.beginPath(); ctx.arc(lx,ly,3.5,0,Math.PI*2);
+  ctx.fillStyle='#38BDF8'; ctx.fill();
 }
 
-// ─── UI Update ───────────────────────────────
-function updateUI(data) {
-  const { pressure, temperature, conductivity, score, status } = data;
-  const st = (status||'NORMAL').toLowerCase();
-  scoreHistory.push(score); if(scoreHistory.length>30) scoreHistory.shift();
-  drawChart();
+function redrawPatchCharts(patch) {
+  drawChart(patch.phoneCanvas,  patch.phoneCtx,  patch.scoreHistory);
+  drawChart(patch.tabletCanvas, patch.tabletCtx, patch.scoreHistory);
+}
 
-  document.getElementById('statusBanner').className = `status-banner ${st}`;
-  const stText = document.getElementById('statusText');
-  stText.className = `status-text ${st}`;
-  stText.textContent = status||'NORMAL';
-  document.getElementById('scoreRing').className = `score-ring ${st}`;
-  document.getElementById('scoreNum').textContent = score;
+// ═══════════════════════════════════════════
+//  UI UPDATE
+// ═══════════════════════════════════════════
+function updatePatchUI(patch, data) {
+  const {pressure=0,temperature=0,conductivity=0,score=0,status='NORMAL',baseline,deviation=0} = data;
+  const st = status.toLowerCase();
+  patch.pressure=pressure; patch.temperature=temperature;
+  patch.conductivity=conductivity; patch.score=score;
+  patch.status=status; patch.deviation=deviation;
+  if (baseline!=null) patch.baseline=baseline;
+  patch.scoreHistory.push(score);
+  if (patch.scoreHistory.length>30) patch.scoreHistory.shift();
+  redrawPatchCharts(patch);
 
-  const descs = {
-    normal:   'All parameters within safe range. IV site appears normal.',
-    warning:  'One or more parameters elevated. Monitor closely and reassess.',
-    critical: '⚠ Infiltration likely detected! Check IV site immediately.'
+  const descs={
+    normal:   'All parameters within safe range.',
+    warning:  'One or more parameters elevated. Monitor closely.',
+    critical: '⚠ Infiltration suspected! Check IV site immediately.',
   };
-  document.getElementById('statusDesc').textContent = descs[st]||'';
+  const connLabel = patch.connType==='wifi'?'WiFi':patch.connType==='ble'?'BLE':'Demo';
 
-  // Pressure
-  const pCol = pressure>=65?'var(--red)':pressure>=40?'var(--yellow)':'var(--green)';
-  document.getElementById('val-pressure').textContent = pressure.toFixed(1);
-  Object.assign(document.getElementById('bar-pressure').style,{width:Math.min(pressure,100)+'%',background:pCol});
-  const pS = pressure>=65?2:pressure>=40?1:0;
-  setPip('pip-pressure',pS); setCardWarn('card-pressure',pS);
+  // Update both phone and tablet dashboards
+  ['phone','tablet'].forEach(prefix => {
+    const sid = `${prefix}-sb-${patch.id}`;
+    const sb  = document.getElementById(sid);
+    if (!sb) return;
+    sb.className=`status-banner ${st}`;
+    const stEl = document.getElementById(`${prefix}-sbstatus-${patch.id}`);
+    stEl.className=`sb-status ${st}`; stEl.textContent=status;
+    document.getElementById(`${prefix}-sbring-${patch.id}`).className=`score-ring ${st}`;
+    document.getElementById(`${prefix}-sbscore-${patch.id}`).textContent=score;
+    document.getElementById(`${prefix}-sbdesc-${patch.id}`).textContent=descs[st]||'';
+    document.getElementById(`${prefix}-sbmeta-${patch.id}`).innerHTML=
+      `<span class="sb-chip ${patch.connType}">${connLabel}</span>`+
+      (patch.baseline!=null?`<span class="sb-chip info">Base ${(+patch.baseline).toFixed(1)}°C</span>`:'')+
+      (deviation?`<span class="sb-chip info">Dev ${deviation>=0?'+':''}${(+deviation).toFixed(2)}°C</span>`:'');
 
-  // Temperature
-  const tNorm = Math.min(Math.max((temperature-30)/12,0),1)*100;
-  const tCol  = (temperature<=33.5||temperature>=39.5)?'var(--red)':(temperature<=35||temperature>=38.5)?'var(--yellow)':'var(--green)';
-  document.getElementById('val-temp').textContent = temperature.toFixed(1);
-  Object.assign(document.getElementById('bar-temp').style,{width:tNorm+'%',background:tCol});
-  const tS = (temperature<=33.5||temperature>=39.5)?2:(temperature<=35||temperature>=38.5)?1:0;
-  setPip('pip-temp',tS); setCardWarn('card-temp',tS);
+    const pCol=pressure>=65?'var(--red)':pressure>=40?'var(--yellow)':'var(--green)';
+    setEl(`${prefix}-val-p-${patch.id}`,pressure.toFixed(1));
+    setBar(`${prefix}-bar-p-${patch.id}`,Math.min(pressure,100),pCol);
+    const pS=pressure>=65?2:pressure>=40?1:0;
+    setPip(`${prefix}-pip-p-${patch.id}`,pS); setCardWarn(`${prefix}-card-p-${patch.id}`,pS);
 
-  // Conductivity
-  const cCol = conductivity>=1400?'var(--red)':conductivity>=900?'var(--yellow)':'var(--green)';
-  document.getElementById('val-cond').textContent = conductivity;
-  Object.assign(document.getElementById('bar-cond').style,{width:Math.min(conductivity/4095*100,100)+'%',background:cCol});
-  const cS = conductivity>=1400?2:conductivity>=900?1:0;
-  setPip('pip-cond',cS); setCardWarn('card-cond',cS);
+    const tCol=Math.abs(deviation)>=3?'var(--red)':Math.abs(deviation)>=1.5?'var(--yellow)':'var(--green)';
+    const tNorm=Math.min(Math.max((temperature-20)/20,0),1)*100;
+    setEl(`${prefix}-val-t-${patch.id}`,temperature.toFixed(1));
+    setEl(`${prefix}-val-dev-${patch.id}`,(deviation>=0?'+':'')+deviation.toFixed(2)+'°C');
+    setBar(`${prefix}-bar-t-${patch.id}`,tNorm,tCol);
+    const tS=Math.abs(deviation)>=3?2:Math.abs(deviation)>=1.5?1:0;
+    setPip(`${prefix}-pip-t-${patch.id}`,tS); setCardWarn(`${prefix}-card-t-${patch.id}`,tS);
 
-  if(st!==lastStatus){
+    const cCol=conductivity>=1400?'var(--red)':conductivity>=900?'var(--yellow)':'var(--green)';
+    setEl(`${prefix}-val-c-${patch.id}`,conductivity);
+    setBar(`${prefix}-bar-c-${patch.id}`,Math.min(conductivity/4095*100,100),cCol);
+    const cS=conductivity>=1400?2:conductivity>=900?1:0;
+    setPip(`${prefix}-pip-c-${patch.id}`,cS); setCardWarn(`${prefix}-card-c-${patch.id}`,cS);
+  });
+
+  // Tab dots
+  const pdot = document.getElementById(`phone-tabdot-${patch.id}`);
+  if (pdot) pdot.className=`tab-dot ${st}`;
+
+  // Alert on status change
+  if (st!==patch.lastStatus) {
     const msgs={
-      normal:`Status returned to NORMAL.`,
-      warning:`WARNING: Score ${score}/6 — elevated readings detected.`,
-      critical:`CRITICAL: Score ${score}/6 — infiltration suspected!`
+      normal:`Returned to NORMAL.`,
+      warning:`WARNING: Score ${score}/6 — elevated readings.`,
+      critical:`CRITICAL: Score ${score}/6 — infiltration suspected!`,
     };
-    addAlert(st,msgs[st]||''); lastStatus=st;
+    addAlert(patch,st,msgs[st]||'');
+    patch.lastStatus=st;
     if(st==='critical'&&navigator.vibrate) navigator.vibrate([200,100,200,100,400]);
+  }
+
+  renderGridCards(patch);
+  updateTabletSidebarItem(patch);
+  updateCounters();
+}
+
+function setEl(id,val){const e=document.getElementById(id);if(e)e.textContent=val;}
+function setBar(id,pct,color){
+  const e=document.getElementById(id);
+  if(e){e.style.width=pct+'%';e.style.background=color;}
+}
+function setPip(id,score){
+  const e=document.getElementById(id);
+  if(e) e.className='sc-pip'+(score===2?' s2':score===1?' s1':'');
+}
+function setCardWarn(id,score){
+  const e=document.getElementById(id);
+  if(!e) return;
+  e.className=e.className.replace(/ warn-\d/g,'');
+  if(score===1)e.className+=' warn-1';
+  if(score===2)e.className+=' warn-2';
+}
+
+function addAlert(patch,type,msg){
+  const now=new Date().toLocaleTimeString();
+  patch.alerts.push({type,msg,time:now});
+  ['phone','tablet'].forEach(prefix=>{
+    const log=document.getElementById(`${prefix}-log-${patch.id}`);
+    if(!log) return;
+    const item=document.createElement('div');
+    item.className='alert-item';
+    item.innerHTML=`<div class="alert-dot ${type}"></div><div class="alert-msg">${msg}</div><div class="alert-time">${now}</div>`;
+    log.insertBefore(item,log.firstChild);
+    if(log.children.length>50) log.removeChild(log.lastChild);
+  });
+}
+
+// ═══════════════════════════════════════════
+//  GRID CARDS
+// ═══════════════════════════════════════════
+function renderGridCards(patch) {
+  ['phone','tablet'].forEach(prefix=>{
+    const gridId = prefix==='phone'?'phonePatchGrid':'tabletPatchGrid';
+    let el = document.getElementById(`${prefix}-gridcard-${patch.id}`);
+    const isNew = !el;
+    if (isNew) {
+      el=document.createElement('div');
+      el.id=`${prefix}-gridcard-${patch.id}`;
+      el.onclick=()=>{ isTablet()?tabletSelectView(`patch-${patch.id}`):phoneTab(`patch-${patch.id}`,document.getElementById(`phone-tab-${patch.id}`)); };
+      const empty=document.querySelector(`#${gridId} .empty-grid`);
+      if(empty) empty.remove();
+      document.getElementById(gridId).appendChild(el);
+    }
+    const st=patch.connected?(patch.status||'normal').toLowerCase():'disconnected';
+    const connLabel=patch.connType==='wifi'?'WiFi':patch.connType==='ble'?'BLE':'Demo';
+    el.className=`patch-card ${st}`;
+    el.innerHTML=`
+      <div class="pc-top">
+        <div>
+          <div class="pc-id">Patch #${patch.id}</div>
+          <div class="pc-name">${patch.name}</div>
+        </div>
+        <span class="pc-conn ${patch.connected?patch.connType:'off'}">${patch.connected?connLabel:'OFF'}</span>
+      </div>
+      <div class="pc-status ${st}">${patch.connected?(patch.status||'NORMAL').toUpperCase():'DISCONNECTED'}</div>
+      <div class="pc-metrics">
+        <div class="pc-metric"><span class="pc-metric-label">Pressure</span><span class="pc-metric-val">${patch.pressure.toFixed(1)}%</span></div>
+        <div class="pc-metric"><span class="pc-metric-label">Temp</span><span class="pc-metric-val">${patch.temperature.toFixed(1)}°C</span></div>
+        <div class="pc-metric"><span class="pc-metric-label">Conductivity</span><span class="pc-metric-val">${patch.conductivity}</span></div>
+      </div>
+      <div class="pc-score ${st}">${patch.score}</div>`;
+  });
+}
+
+function removeGridCards(id){
+  ['phone-gridcard-','tablet-gridcard-'].forEach(prefix=>{
+    const el=document.getElementById(prefix+id); if(el) el.remove();
+  });
+  ['phonePatchGrid','tabletPatchGrid'].forEach(gid=>{
+    const g=document.getElementById(gid);
+    if(g&&g.children.length===0){
+      g.innerHTML=`<div class="empty-grid"><div class="empty-icon">🩺</div><div class="empty-title">No patches connected</div><div class="empty-sub">Tap <strong style="color:var(--accent)">+ Add Patch</strong> to connect a device.</div></div>`;
+    }
+  });
+}
+
+// ═══════════════════════════════════════════
+//  COUNTERS
+// ═══════════════════════════════════════════
+function updateCounters(){
+  const count=patches.size;
+  const critical=[...patches.values()].filter(p=>p.status==='CRITICAL'&&p.connected).length;
+  const warning =[...patches.values()].filter(p=>p.status==='WARNING'&&p.connected).length;
+  let sub=count?`${count} connected`:'No patches';
+  if(critical) sub+=` · ${critical} critical`;
+  if(warning)  sub+=` · ${warning} warning`;
+  document.getElementById('phoneCountBadge').textContent=count;
+  document.getElementById('tabletCountBadge').textContent=count===1?'1 patch':`${count} patches`;
+  document.getElementById('phoneOverviewSub').textContent=sub;
+  document.getElementById('tabletOverviewSub').textContent=sub;
+}
+
+// ═══════════════════════════════════════════
+//  DASHBOARD HTML
+// ═══════════════════════════════════════════
+function dashboardHTML(patch, prefix) {
+  const id = patch.id;
+  return `
+  <div class="status-banner normal" id="${prefix}-sb-${id}">
+    <div class="sb-row">
+      <div>
+        <div class="sb-label">Patch #${id} — ${patch.name}</div>
+        <div class="sb-status normal" id="${prefix}-sbstatus-${id}">CONNECTING</div>
+      </div>
+      <div class="score-ring normal" id="${prefix}-sbring-${id}">
+        <div class="score-num" id="${prefix}-sbscore-${id}">0</div>
+        <div class="score-sub">/ 6</div>
+      </div>
+    </div>
+    <div class="sb-desc" id="${prefix}-sbdesc-${id}">Connecting to device...</div>
+    <div class="sb-meta" id="${prefix}-sbmeta-${id}"></div>
+  </div>
+
+  <div class="cards-grid">
+    <div class="sensor-card" id="${prefix}-card-p-${id}">
+      <div class="sc-pip" id="${prefix}-pip-p-${id}"></div>
+      <div class="sc-icon">🫸</div>
+      <div class="sc-label">Pressure</div>
+      <div class="sc-value" id="${prefix}-val-p-${id}">—</div>
+      <div class="sc-unit">% index (FSR)</div>
+      <div class="sc-bar"><div class="sc-fill" id="${prefix}-bar-p-${id}" style="width:0%;background:var(--green)"></div></div>
+    </div>
+    <div class="sensor-card" id="${prefix}-card-t-${id}">
+      <div class="sc-pip" id="${prefix}-pip-t-${id}"></div>
+      <div class="sc-icon">🌡️</div>
+      <div class="sc-label">Temperature</div>
+      <div class="sc-value" id="${prefix}-val-t-${id}">—</div>
+      <div class="sc-unit">°C · Dev: <span id="${prefix}-val-dev-${id}">—</span></div>
+      <div class="sc-bar"><div class="sc-fill" id="${prefix}-bar-t-${id}" style="width:50%;background:var(--green)"></div></div>
+    </div>
+    <div class="sensor-card wide" id="${prefix}-card-c-${id}">
+      <div class="sc-pip" id="${prefix}-pip-c-${id}"></div>
+      <div class="sc-icon">⚡</div>
+      <div class="sc-label">Conductivity (Fluid Proxy)</div>
+      <div class="sc-value" id="${prefix}-val-c-${id}">—</div>
+      <div class="sc-unit">ADC counts — electrode pair</div>
+      <div class="sc-bar"><div class="sc-fill" id="${prefix}-bar-c-${id}" style="width:0%;background:var(--green)"></div></div>
+    </div>
+  </div>
+
+  <div class="chart-wrap">
+    <div class="chart-title">Score trend — last 30 readings</div>
+    <canvas id="${prefix}-chart-${id}" style="width:100%;height:90px;display:block;"></canvas>
+  </div>
+
+  <div class="alert-log-wrap">
+    <div class="section-label">Alert Log</div>
+    <div class="alert-log" id="${prefix}-log-${id}">
+      <div class="alert-item">
+        <div class="alert-dot normal"></div>
+        <div class="alert-msg">Patch added. Awaiting data...</div>
+        <div class="alert-time">now</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="patch-actions">
+    <button class="pa-btn pa-btn-secondary" onclick="exportLog(${id})">↓ Export</button>
+    <button class="pa-btn pa-btn-secondary" onclick="clearLog(${id})">✕ Clear</button>
+    <button class="pa-btn pa-btn-danger"    onclick="removePatch(${id})">Remove</button>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════
+//  PHONE NAVIGATION
+// ═══════════════════════════════════════════
+function phoneTab(viewId, el) {
+  document.querySelectorAll('.phone-content .view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.phone-tabbar .tab').forEach(t=>t.classList.remove('active'));
+  const view=document.getElementById(`phone-view-${viewId}`);
+  if(view) view.classList.add('active');
+  if(el)   el.classList.add('active');
+  activePhoneView=viewId;
+  // Redraw chart
+  if(viewId.startsWith('patch-')){
+    const id=parseInt(viewId.split('-')[1]);
+    const p=patches.get(id);
+    if(p) drawChart(p.phoneCanvas,p.phoneCtx,p.scoreHistory);
   }
 }
 
-function setPip(id,score){
-  document.getElementById(id).className='sc-score-pip'+(score===2?' s2':score===1?' s1':'');
-}
-function setCardWarn(id,score){
-  const el=document.getElementById(id);
-  el.className=el.className.replace(/ warn-\d/g,'');
-  if(score===1) el.className+=' warn-1';
-  if(score===2) el.className+=' warn-2';
-}
-function addAlert(type,msg){
-  const log=document.getElementById('alertLog');
-  const now=new Date().toLocaleTimeString();
-  const item=document.createElement('div');
-  item.className='alert-item';
-  item.innerHTML=`<div class="alert-dot ${type}"></div><div class="alert-msg">${msg}</div><div class="alert-time">${now}</div>`;
-  log.insertBefore(item,log.firstChild);
-  alertLog.push({type,msg,time:now});
-  if(log.children.length>50) log.removeChild(log.lastChild);
+function phoneBBAction(action){
+  if(activePhoneView==='overview') return;
+  const id=parseInt(activePhoneView.split('-')[1]);
+  if(isNaN(id)) return;
+  if(action==='export') exportLog(id);
+  if(action==='clear')  clearLog(id);
+  if(action==='remove') removePatch(id);
 }
 
-// ─── Demo Mode ───────────────────────────────
-function startDemo(){
-  clearInterval(demoTimer); demoPhase=0;
-  addAlert('normal','Demo mode started.');
-  demoTimer=setInterval(()=>{
-    demoPhase+=0.03;
-    const inf=(Math.sin(demoPhase*0.4)+1)/2;
-    const pressure    = 20+inf*60+(Math.random()-.5)*5;
-    const temperature = 36.6-inf*3.5+(Math.random()-.5)*0.3;
-    const conductivity= Math.round(300+inf*1300+(Math.random()-.5)*80);
+function addPhoneTab(patch){
+  const tabbar=document.getElementById('phoneTabbar');
+  const tab=document.createElement('div');
+  tab.className='tab'; tab.id=`phone-tab-${patch.id}`;
+  tab.dataset.view=`patch-${patch.id}`;
+  tab.onclick=()=>phoneTab(`patch-${patch.id}`,tab);
+  tab.innerHTML=`<span class="tab-dot" id="phone-tabdot-${patch.id}"></span><span>${patch.name}</span>`;
+  tabbar.appendChild(tab);
+}
+
+function addPhoneView(patch){
+  const content=document.querySelector('.phone-content');
+  const div=document.createElement('div');
+  div.className='view'; div.id=`phone-view-patch-${patch.id}`;
+  div.innerHTML=dashboardHTML(patch,'phone');
+  content.appendChild(div);
+  // Wire canvas
+  patch.phoneCanvas=document.getElementById(`phone-chart-${patch.id}`);
+  patch.phoneCtx=patch.phoneCanvas.getContext('2d');
+  setTimeout(()=>drawChart(patch.phoneCanvas,patch.phoneCtx,patch.scoreHistory),50);
+}
+
+// ═══════════════════════════════════════════
+//  TABLET NAVIGATION
+// ═══════════════════════════════════════════
+function tabletSelectView(viewId){
+  // Hide all
+  document.querySelectorAll('.tablet-main-inner > div').forEach(d=>d.style.display='none');
+  // Show target
+  const el=document.getElementById(`tablet-view-${viewId}`);
+  if(el) el.style.display='block';
+  // Sidebar highlight
+  document.querySelectorAll('.ts-overview-btn,.ts-patch-item').forEach(i=>i.classList.remove('active'));
+  if(viewId==='overview'){
+    document.getElementById('ts-overview-btn').classList.add('active');
+    document.getElementById('tabletTopbarTitle').textContent='Overview — All Patches';
+    document.getElementById('tabletTopbarActions').innerHTML='';
+  } else {
+    const id=parseInt(viewId.split('-')[1]);
+    const item=document.getElementById(`ts-item-${id}`);
+    if(item) item.classList.add('active');
+    const p=patches.get(id);
+    if(p){
+      document.getElementById('tabletTopbarTitle').textContent=`Patch #${id} — ${p.name}`;
+      document.getElementById('tabletTopbarActions').innerHTML=
+        `<button class="tt-btn tt-btn-secondary" onclick="exportLog(${id})">↓ Export</button>
+         <button class="tt-btn tt-btn-secondary" onclick="clearLog(${id})">✕ Clear</button>
+         <button class="tt-btn tt-btn-danger"    onclick="removePatch(${id})">Remove</button>`;
+      setTimeout(()=>drawChart(p.tabletCanvas,p.tabletCtx,p.scoreHistory),50);
+    }
+  }
+  activeTabletView=viewId;
+}
+
+function addTabletSidebarItem(patch){
+  const list=document.getElementById('tabletPatchList');
+  const item=document.createElement('div');
+  item.className='ts-patch-item'; item.id=`ts-item-${patch.id}`;
+  item.onclick=()=>tabletSelectView(`patch-${patch.id}`);
+  item.innerHTML=`
+    <div class="tsp-dot" id="ts-dot-${patch.id}"></div>
+    <div class="tsp-info">
+      <div class="tsp-name">${patch.name}</div>
+      <div class="tsp-meta" id="ts-meta-${patch.id}">Connecting...</div>
+    </div>
+    <div class="tsp-score" id="ts-score-${patch.id}">0</div>`;
+  list.appendChild(item);
+}
+
+function updateTabletSidebarItem(patch){
+  const dot  = document.getElementById(`ts-dot-${patch.id}`);
+  const meta = document.getElementById(`ts-meta-${patch.id}`);
+  const score= document.getElementById(`ts-score-${patch.id}`);
+  const item = document.getElementById(`ts-item-${patch.id}`);
+  if(!dot) return;
+  const st=(patch.status||'normal').toLowerCase();
+  dot.className=`tsp-dot ${st}`;
+  if(meta) meta.textContent=`${st.toUpperCase()} · Score ${patch.score}`;
+  if(score){ score.textContent=patch.score; score.className=`tsp-score ${st}`; }
+  if(item)  item.className=`ts-patch-item s-${st}${activeTabletView===`patch-${patch.id}`?' active':''}`;
+}
+
+function addTabletView(patch){
+  const inner=document.getElementById('tabletMainInner');
+  const div=document.createElement('div');
+  div.id=`tablet-view-patch-${patch.id}`;
+  div.style.display='none';
+  div.innerHTML=dashboardHTML(patch,'tablet');
+  inner.appendChild(div);
+  patch.tabletCanvas=document.getElementById(`tablet-chart-${patch.id}`);
+  patch.tabletCtx=patch.tabletCanvas.getContext('2d');
+  setTimeout(()=>drawChart(patch.tabletCanvas,patch.tabletCtx,patch.scoreHistory),50);
+}
+
+// ═══════════════════════════════════════════
+//  CONNECTIONS
+// ═══════════════════════════════════════════
+function connectWiFi(patch,ip,port){
+  addAlert(patch,'normal',`Connecting to ws://${ip}:${port}…`);
+  const ws=new WebSocket(`ws://${ip}:${port}`);
+  patch.ws=ws;
+  ws.onopen=()=>{ patch.connected=true; addAlert(patch,'normal',`WiFi connected to ${ip}:${port}`); renderGridCards(patch); updateCounters(); };
+  ws.onmessage=e=>{ try{updatePatchUI(patch,JSON.parse(e.data));}catch(err){} };
+  ws.onerror=()=>{ patch.connected=false; addAlert(patch,'warning','WiFi error.'); renderGridCards(patch); updateCounters(); };
+  ws.onclose=()=>{ patch.connected=false; addAlert(patch,'warning','WiFi disconnected.'); renderGridCards(patch); updateCounters(); };
+}
+
+async function connectBLE(patch){
+  if(!navigator.bluetooth){ addAlert(patch,'warning','Web Bluetooth not supported. Use Chrome on Android.'); return; }
+  try{
+    addAlert(patch,'normal','Scanning for IV-Patch…');
+    patch.bleDevice=await navigator.bluetooth.requestDevice({filters:[{name:'IV-Patch'}],optionalServices:[BLE_SVC]});
+    const server=await patch.bleDevice.gatt.connect();
+    const svc   =await server.getPrimaryService(BLE_SVC);
+    const bleC  =await svc.getCharacteristic(BLE_CHAR);
+    await bleC.startNotifications();
+    bleC.addEventListener('characteristicvaluechanged',e=>{
+      try{updatePatchUI(patch,JSON.parse(new TextDecoder().decode(e.target.value)));}catch(err){}
+    });
+    patch.bleDevice.addEventListener('gattserverdisconnected',()=>{
+      patch.connected=false; addAlert(patch,'warning','BLE disconnected.'); renderGridCards(patch); updateCounters();
+    });
+    patch.connected=true; addAlert(patch,'normal','BLE connected to IV-Patch'); renderGridCards(patch); updateCounters();
+  }catch(err){ addAlert(patch,'warning','BLE failed: '+err.message); }
+}
+
+function startDemo(patch){
+  patch.demoPhase=0; patch.connected=true;
+  addAlert(patch,'normal','Demo mode started.');
+  patch.demoTimer=setInterval(()=>{
+    patch.demoPhase+=0.03+(patch.id*0.007);
+    const inf=(Math.sin(patch.demoPhase*0.4+patch.id)+1)/2;
+    const pressure    =20+inf*60+(Math.random()-.5)*5;
+    const temperature =36.6-inf*3.5+(Math.random()-.5)*0.3;
+    const conductivity=Math.round(300+inf*1300+(Math.random()-.5)*80);
+    const baseline    =36.6;
+    const deviation   =temperature-baseline;
     const pS=pressure>=65?2:pressure>=40?1:0;
-    const tS=(temperature<=33.5||temperature>=39.5)?2:(temperature<=35||temperature>=38.5)?1:0;
+    const tS=Math.abs(deviation)>=3?2:Math.abs(deviation)>=1.5?1:0;
     const cS=conductivity>=1400?2:conductivity>=900?1:0;
     const score=pS+tS+cS;
     const status=score>=4?'CRITICAL':score>=2?'WARNING':'NORMAL';
-    updateUI({pressure,temperature,conductivity,score,status});
+    updatePatchUI(patch,{pressure,temperature,conductivity,score,status,baseline,deviation});
   },1200);
 }
 
-// ─── WiFi ────────────────────────────────────
-function connectWiFi(ip,port){
-  const url=`ws://${ip}:${port}`;
-  addAlert('normal',`Connecting to ${url}…`);
-  ws=new WebSocket(url);
-  ws.onopen=()=>{ setConnected(true,'WiFi'); addAlert('normal',`Connected via WiFi to ${ip}:${port}`); };
-  ws.onmessage=e=>{ try{updateUI(JSON.parse(e.data));}catch(err){} };
-  ws.onerror=()=>{ setConnected(false); addAlert('warning','WiFi connection failed. Check IP and network.'); };
-  ws.onclose=()=>{ setConnected(false); addAlert('warning','WiFi connection closed.'); };
-}
+// ═══════════════════════════════════════════
+//  ADD / REMOVE
+// ═══════════════════════════════════════════
+function addPatch(){
+  if(patches.size>=MAX_PATCHES){ alert(`Maximum ${MAX_PATCHES} patches.`); return; }
+  const name    =document.getElementById('patchName').value.trim()||`Patch ${nextId}`;
+  const connType=document.getElementById('connType').value;
+  const ip      =document.getElementById('ipInput').value.trim()||'192.168.1.100';
+  const port    =document.getElementById('portInput').value.trim()||'81';
 
-// ─── BLE ─────────────────────────────────────
-async function connectBLE(){
-  if(!navigator.bluetooth){
-    addAlert('warning','Web Bluetooth not supported. Use Chrome on Android.');
-    closeModal(); return;
-  }
-  try{
-    addAlert('normal','Scanning for IV-Patch BLE device…');
-    bleDevice=await navigator.bluetooth.requestDevice({
-      filters:[{name:'IV-Patch'}], optionalServices:[BLE_SVC]
-    });
-    const server =await bleDevice.gatt.connect();
-    const service=await server.getPrimaryService(BLE_SVC);
-    const bleChar=await service.getCharacteristic(BLE_CHAR);
-    await bleChar.startNotifications();
-    bleChar.addEventListener('characteristicvaluechanged',e=>{
-      try{updateUI(JSON.parse(new TextDecoder().decode(e.target.value)));}catch(err){}
-    });
-    bleDevice.addEventListener('gattserverdisconnected',()=>{
-      setConnected(false); addAlert('warning','BLE device disconnected.');
-    });
-    setConnected(true,'BLE');
-    addAlert('normal','Connected via BLE to IV-Patch');
-  }catch(err){
-    addAlert('warning','BLE failed: '+err.message);
-  }
-}
+  const patch=makePatch(nextId++,name,connType);
+  patches.set(patch.id,patch);
+  closeAddModal();
 
-// ─── Connect / Disconnect ─────────────────────
-function setConnected(yes,mode){
-  connected=yes;
-  const badge=document.getElementById('connBadge');
-  const label=document.getElementById('connLabel');
-  if(yes){ badge.className='conn-badge connected'; label.textContent=mode||'Live'; }
-  else{
-    badge.className='conn-badge warning'; label.textContent='Lost';
-    setTimeout(()=>{ badge.className='conn-badge'; label.textContent='Disconnected'; },3000);
-  }
-}
+  // Build both UIs
+  addPhoneTab(patch);
+  addPhoneView(patch);
+  addTabletSidebarItem(patch);
+  addTabletView(patch);
+  renderGridCards(patch);
+  updateCounters();
 
-function doConnect(){
-  closeModal();
-  const type=document.getElementById('connType').value;
-  if(ws){ws.close();ws=null;}
-  clearInterval(demoTimer);
-  if(type==='wifi'){
-    const ip=document.getElementById('ipInput').value.trim()||'192.168.1.100';
-    const port=document.getElementById('portInput').value.trim()||'81';
-    connectWiFi(ip,port);
-  } else if(type==='ble'){
-    connectBLE();
+  // Navigate to new patch
+  if(isTablet()){
+    tabletSelectView(`patch-${patch.id}`);
   } else {
-    setConnected(true,'Demo'); startDemo();
+    const tab=document.getElementById(`phone-tab-${patch.id}`);
+    phoneTab(`patch-${patch.id}`,tab);
+    tab&&tab.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
   }
+
+  // Connect
+  if      (connType==='wifi') connectWiFi(patch,ip,port);
+  else if (connType==='ble')  connectBLE(patch);
+  else                        startDemo(patch);
 }
 
-function updateConnUI(){
+function removePatch(id){
+  const patch=patches.get(id); if(!patch) return;
+  if(patch.ws)        patch.ws.close();
+  if(patch.demoTimer) clearInterval(patch.demoTimer);
+  if(patch.bleDevice&&patch.bleDevice.gatt.connected) patch.bleDevice.gatt.disconnect();
+  patches.delete(id);
+
+  // Remove phone UI
+  document.getElementById(`phone-tab-${id}`)?.remove();
+  document.getElementById(`phone-view-patch-${id}`)?.remove();
+  // Remove tablet UI
+  document.getElementById(`ts-item-${id}`)?.remove();
+  document.getElementById(`tablet-view-patch-${id}`)?.remove();
+  removeGridCards(id);
+  updateCounters();
+
+  // Navigate back to overview
+  if(isTablet()) tabletSelectView('overview');
+  else phoneTab('overview',document.querySelector('[data-view="overview"]'));
+}
+
+// ═══════════════════════════════════════════
+//  EXPORT / CLEAR
+// ═══════════════════════════════════════════
+function exportLog(id){
+  const p=patches.get(id); if(!p) return;
+  const text=[`IV Patch Log — ${p.name} (#${id})`,'',...p.alerts.map(a=>`[${a.time}] ${a.type.toUpperCase()}: ${a.msg}`)].join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));
+  a.download=`iv_log_patch${id}.txt`; a.click();
+}
+function clearLog(id){
+  ['phone','tablet'].forEach(prefix=>{
+    const log=document.getElementById(`${prefix}-log-${id}`);
+    if(log) log.innerHTML='<div class="alert-item"><div class="alert-dot normal"></div><div class="alert-msg">Log cleared.</div><div class="alert-time">now</div></div>';
+  });
+  const p=patches.get(id); if(p) p.alerts=[];
+}
+
+// ═══════════════════════════════════════════
+//  MODAL
+// ═══════════════════════════════════════════
+function openAddModal()  { document.getElementById('addModal').classList.add('open'); }
+function closeAddModal() { document.getElementById('addModal').classList.remove('open'); }
+function handleOverlay(e){ if(e.target===e.currentTarget) closeAddModal(); }
+function updateModalUI(){
   const t=document.getElementById('connType').value;
   document.getElementById('wifiFields').style.display=t==='wifi'?'':'none';
-  document.getElementById('bleFields').style.display=t==='ble'?'':'none';
+  document.getElementById('bleFields').style.display =t==='ble'?'':'none';
   document.getElementById('demoFields').style.display=t==='demo'?'':'none';
 }
 
-// ─── Modal ────────────────────────────────────
-function openModal() { document.getElementById('modalOverlay').classList.add('open'); }
-function closeModal(){ document.getElementById('modalOverlay').classList.remove('open'); }
-function handleOverlayClick(e){ if(e.target===e.currentTarget) closeModal(); }
-
-// ─── Export / Clear ───────────────────────────
-function exportLog(){
-  const text=alertLog.map(a=>`[${a.time}] ${a.type.toUpperCase()}: ${a.msg}`).join('\n');
-  const blob=new Blob([text],{type:'text/plain'});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');
-  a.href=url; a.download='iv_alert_log.txt'; a.click();
-  URL.revokeObjectURL(url);
-}
-function clearAlerts(){
-  document.getElementById('alertLog').innerHTML=
-    '<div class="alert-item"><div class="alert-dot normal"></div><div class="alert-msg">Log cleared.</div><div class="alert-time">now</div></div>';
-  alertLog=[];
-}
-
-// ─── Init ─────────────────────────────────────
-window.addEventListener('resize', drawChart);
-drawChart();
-// Auto start demo
-startDemo();
-setConnected(true,'Demo');
+// ═══════════════════════════════════════════
+//  RESIZE
+// ═══════════════════════════════════════════
+window.addEventListener('resize',()=>{
+  patches.forEach(p=>redrawPatchCharts(p));
+});
 </script>
 </body>
 </html>
